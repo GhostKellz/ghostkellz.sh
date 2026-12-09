@@ -46,3 +46,5 @@ quick start, see the [root README](../README.md).
 - **WKD lookup:** `gpg --locate-keys ckelley@ghostkellz.sh`
 - **Source:** `src/` (pages, components, layout, styles)
 - **Identity reference:** [gpg.md](gpg.md)
+
+- [Automatic deployment](deployment-automation.md) — push-to-deploy flow, origin operations, and rollback.
