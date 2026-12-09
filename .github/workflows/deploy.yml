@@ -1,0 +1,43 @@
+name: Build and publish static site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: static-site-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: |
+          npm ci
+      - name: Build
+        run: npm run build
+      - name: Package static release
+        run: python3 scripts/package-site.py
+      - name: Publish data-only deployment branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -C .release init -b deploy/static
+          git -C .release config user.name 'Static site publisher'
+          git -C .release config user.email 'actions@users.noreply.github.com'
+          git -C .release remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -C .release add site manifest.json
+          git -C .release commit -m "Static release ${GITHUB_SHA}"
+          git -C .release push --force origin HEAD:refs/heads/deploy/static
